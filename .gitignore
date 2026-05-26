@@ -1,7 +1,6 @@
 data
 models
 reports
-pipelinevenv
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

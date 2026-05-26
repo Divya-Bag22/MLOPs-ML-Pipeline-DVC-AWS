@@ -5,6 +5,8 @@ import pickle
 import json
 from sklearn.metrics import accuracy_score, precision_score,recall_score, f1_score, classification_report, confusion_matrix,roc_auc_score
 import logging
+from dvclive import Live
+import yaml
 
 
 ##Ensure the "logs" directory exists
@@ -29,6 +31,28 @@ file_handler.setFormatter(formatter)
 
 logger.addHandler(console_handler)
 logger.addHandler(file_handler)
+
+def load_params(params_path: str) -> dict:
+    """
+    Load configuration parameters from a YAML file.
+
+    :param file_path: Path to the YAML file
+    :return: Dictionary containing the parameters
+    """
+    try:
+        with open(params_path, 'r') as file:
+            params = yaml.safe_load(file)
+        logger.debug(f'Parameters loaded successfully from {params_path}')
+        return params
+    except FileNotFoundError as e:
+        logger.error(f'YAML file not found: {e}')
+        raise
+    except yaml.YAMLError as e:
+        logger.error(f'Error parsing YAML file: {e}')
+        raise
+    except Exception as e:
+        logger.error(f'Unexpected error loading parameters: {e}')
+        raise
 
 def load_model(file_path:str):
     """
@@ -125,7 +149,7 @@ def main():
     Main function to orchestrate the model evaluation process.
     """
     try:
-
+        params = load_params(params_path= 'params.yaml')
         clf = load_model('./models/model.pkl')
         test_data = load_data('./data/processed/test_processed.csv')
 
@@ -133,6 +157,17 @@ def main():
         y_test = test_data.iloc[:, -1].values
 
         metrics = evaluate_model(clf, X_test, y_test)
+        
+        ##Experiment tracking using Dvclive
+        with Live(save_dvc_exp=True) as live:
+            live.log_metric('accuracy', metrics['accuracy'])
+            live.log_metric('precision', metrics['precision'])
+            live.log_metric('recall', metrics['recall'])
+            live.log_metric('f1', metrics['f1'])
+            live.log_metric('auc', metrics['auc'])
+
+            live.log_params(params)
+            
         save_metrics(metrics, 'reports/metrics.json')
     except Exception as e:
         logger.error('Failed to complete the model evaluation process: %s', e)
