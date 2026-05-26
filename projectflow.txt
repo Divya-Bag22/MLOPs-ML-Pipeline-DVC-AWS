@@ -8,3 +8,14 @@ Setting up dvc pipeline (without params):
 5. create dvc.yaml file and stages to it.
 6. dvc init then do dvc repro to test the pipeline automation.
 7. Now git add, commit , push 
+
+Setting up the DVC pipeline (with params):
+8.create params.yaml and parameters in it.
+9.update dvc.yaml to include params.
+10.do dvc repro.
+11.git add, commit, push
+
+
+PARAMS Setup:
+1. import yaml
+2. add func:

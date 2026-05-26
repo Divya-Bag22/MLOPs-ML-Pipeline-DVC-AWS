@@ -2,6 +2,7 @@ import pandas as pd
 import os
 from sklearn.feature_extraction.text import TfidfVectorizer
 import logging
+import yaml
 
 ##Ensure the "logs" directory exists
 ##Logging Module
@@ -25,6 +26,28 @@ file_handler.setFormatter(formatter)
 
 logger.addHandler(console_handler)
 logger.addHandler(file_handler)
+
+def load_params(params_path: str) -> dict:
+    """
+    Load configuration parameters from a YAML file.
+
+    :param file_path: Path to the YAML file
+    :return: Dictionary containing the parameters
+    """
+    try:
+        with open(params_path, 'r') as file:
+            params = yaml.safe_load(file)
+        logger.debug(f'Parameters loaded successfully from {params_path}')
+        return params
+    except FileNotFoundError as e:
+        logger.error(f'YAML file not found: {e}')
+        raise
+    except yaml.YAMLError as e:
+        logger.error(f'Error parsing YAML file: {e}')
+        raise
+    except Exception as e:
+        logger.error(f'Unexpected error loading parameters: {e}')
+        raise
 
 ##loading the data from interim folder
 def load_data(file_path:str) ->pd.DataFrame:
@@ -86,7 +109,8 @@ def main():
         """
         Main function to orchestrate the feature engineering process.
         """
-        max_features= 50
+        params = load_params(params_path = 'params.yaml')
+        max_features = params['feature_engineering']['max_features']
 
         train_data = load_data('./data/interim/train_processed.csv')
         test_data = load_data('./data/interim/test_processed.csv')

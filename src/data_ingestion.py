@@ -4,6 +4,7 @@ import pandas as pd
 import os
 from sklearn.model_selection import train_test_split
 import logging
+import yaml
 
 
 ##Ensure the "logs" directory exists
@@ -28,6 +29,28 @@ file_handler.setFormatter(formatter)
 
 logger.addHandler(console_handler)
 logger.addHandler(file_handler) 
+
+def load_params(params_path: str) -> dict:
+    """
+    Load configuration parameters from a YAML file.
+
+    :param file_path: Path to the YAML file
+    :return: Dictionary containing the parameters
+    """
+    try:
+        with open(params_path, 'r') as file:
+            params = yaml.safe_load(file)
+        logger.debug(f'Parameters loaded successfully from {params_path}')
+        return params
+    except FileNotFoundError as e:
+        logger.error(f'YAML file not found: {e}')
+        raise
+    except yaml.YAMLError as e:
+        logger.error(f'Error parsing YAML file: {e}')
+        raise
+    except Exception as e:
+        logger.error(f'Unexpected error loading parameters: {e}')
+        raise
 
 def load_data(data_url :str) ->pd.DataFrame:
     """
@@ -76,7 +99,9 @@ def save_data(train_data: pd.DataFrame, test_data: pd.DataFrame, data_path: str)
 
 def main():
     try:
-        test_size = 0.2
+        params = load_params(params_path = 'params.yaml')
+        ##accessing in dictionary style
+        test_size = params['data_ingestion']['test_size']
         data_path = 'https://raw.githubusercontent.com/vikashishere/YT-MLOPS-Complete-ML-Pipeline/refs/heads/main/experiments/spam.csv'
         df = load_data(data_path)
         final_df = preprocess_data(df)
@@ -86,7 +111,8 @@ def main():
         logger.error('Failed to Complete the data ingestion process: %s', e)
         print(f"Error: {e}")
     
-if __name__ == "__main__":   
+if __name__ == "__main__": 
+
     main()
 
 
